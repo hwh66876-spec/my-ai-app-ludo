@@ -1,0 +1,32 @@
+name: Build iOS IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Initialize Capacitor App
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "منفذ الاوامر" "com.ai.commandcenter" --web-dir .
+          mkdir -p www
+          cp index.html www/
+          sed -i '' 's/"webDir": "."/"webDir": "www"/g' capacitor.config.json
+          npx cap add ios
+      - name: Build Unsigned IPA
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build
+          mkdir -p Payload
+          cp -r build/App.app Payload/
+          zip -r ../../AI-Command-Center.ipa Payload
+      - name: Upload IPA File
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Command-Center-IPA
+          path: AI-Command-Center.ipa
