@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مركز الأوامر الذكي</title>
+<style>
+  :root { --bg: #070b14; --card: #111827; --accent: #38bdf8; --accent-glow: rgba(56, 189, 248, 0.25); --text: #f8fafc; --muted: #94a3b8; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: 55px 18px 30px; min-height: 100vh; }
+  #authScreen { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  .shield { width: 76px; height: 76px; border-radius: 22px; background: var(--card); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 34px; box-shadow: 0 0 25px var(--accent-glow); margin-bottom: 20px; }
+  .auth-btn { background: var(--accent); color: #020617; border: none; padding: 15px 32px; border-radius: 14px; font-size: 16px; font-weight: 700; width: 100%; max-width: 280px; margin-top: 20px; cursor: pointer; box-shadow: 0 0 20px var(--accent-glow); }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .badge { background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.3); }
+  .apps-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 18px; }
+  .app-chip { background: var(--card); border: 1px solid #1e293b; color: var(--muted); padding: 10px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: 0.2s; }
+  .app-chip.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--text); box-shadow: 0 0 12px var(--accent-glow); }
+  .ai-box { background: var(--card); border: 1px solid #1e293b; border-radius: 18px; padding: 16px; margin-bottom: 24px; }
+  .ai-title { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  textarea { width: 100%; background: #090e1a; border: 1px solid #1e293b; border-radius: 12px; color: var(--text); padding: 12px; font-size: 15px; resize: none; height: 75px; outline: none; }
+  textarea:focus { border-color: var(--accent); }
+  .add-cmd { background: var(--accent); color: #020617; border: none; width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 15px; margin-top: 10px; cursor: pointer; }
+  .cmd-card { background: var(--card); border: 1px solid #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .cmd-info h4 { margin: 0 0 4px; font-size: 15px; }
+  .cmd-info span { font-size: 12px; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 12px; }
+  .switch { position: relative; width: 50px; height: 28px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #334155; border-radius: 28px; transition: 0.3s; cursor: pointer; }
+  .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+  input:checked + .slider { background: var(--accent); box-shadow: 0 0 12px var(--accent-glow); }
+  input:checked + .slider:before { transform: translateX(22px); }
+  .del-btn { color: #f43f5e; background: none; border: none; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div id="authScreen">
+    <div class="shield">⚡</div>
+    <h2 style="margin:0 0 8px;">تأكيد صلاحية المالك</h2>
+    <p style="color:var(--muted); font-size:14px; max-width:290px; line-height:1.5;">يجب منح الموافقة لتفعيل وحدة الأوامر الذكية والتحكم بالتطبيقات.</p>
+    <button class="auth-btn" onclick="approveAccess()">موافقة ودخول النظام</button>
+  </div>
+  <div class="header">
+    <div>
+      <h2 style="margin:0; font-size:22px;">منفذ الأوامر AI</h2>
+      <span style="font-size:12px; color:var(--muted);">وضع التحكم الخاص مفعل</span>
+    </div>
+    <span class="badge">المالك • نشط</span>
+  </div>
+  <div class="apps-row" id="appsRow">
+    <div class="app-chip active" onclick="selectApp('تيك توك', this)">تيك توك</div>
+    <div class="app-chip" onclick="selectApp('يلا لودو', this)">يلا لودو</div>
+    <div class="app-chip" onclick="selectApp('سفاري', this)">سفاري</div>
+    <div class="app-chip" onclick="addNewApp()">+ تطبيق جديد</div>
+  </div>
+  <div class="ai-box">
+    <div class="ai-title">✦ اكتب أمرك للذكاء الاصطناعي (<span id="selectedAppLabel">تيك توك</span>)</div>
+    <textarea id="cmdInput" placeholder="مثال: تمرير الفيديوهات تلقائياً مع وضع لايك لكل فيديو..."></textarea>
+    <button class="add-cmd" onclick="createCommand()">تحويل إلى أمر قابل للتفعيل</button>
+  </div>
+  <div style="font-size:14px; color:var(--muted); margin-bottom:12px; font-weight:600;">الأوامر المبرمجة لهذا التطبيق:</div>
+  <div id="commandsList"></div>
+<script>
+  let currentApp = 'تيك توك';
+  let commands = JSON.parse(localStorage.getItem('myAiCommands')) || [
+    { id: 1, app: 'تيك توك', text: 'تمرير الفيديوهات تلقائياً كل 10 ثواني', active: true },
+    { id: 2, app: 'تيك توك', text: 'وضع لايك تلقائي عند مشاهدة الفيديو', active: false },
+    { id: 3, app: 'يلا لودو', text: 'تفعيل وضع التركيز ومنع الإشعارات أثناء اللعب', active: true }
+  ];
+  function approveAccess() { document.getElementById('authScreen').style.display = 'none'; }
+  function selectApp(appName, el) {
+    currentApp = appName;
+    document.getElementById('selectedAppLabel').innerText = appName;
+    document.querySelectorAll('.app-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderCommands();
+  }
+  function addNewApp() {
+    const name = prompt('اكتب اسم التطبيق الجديد:');
+    if (!name || !name.trim()) return;
+    const chip = document.createElement('div');
+    chip.className = 'app-chip';
+    chip.innerText = name.trim();
+    chip.onclick = function() { selectApp(name.trim(), chip); };
+    const row = document.getElementById('appsRow');
+    row.insertBefore(chip, row.lastElementChild);
+    selectApp(name.trim(), chip);
+  }
+  function createCommand() {
+    const input = document.getElementById('cmdInput');
+    if (!input.value.trim()) return;
+    commands.unshift({ id: Date.now(), app: currentApp, text: input.value.trim(), active: true });
+    input.value = '';
+    saveAndRender();
+  }
+  function toggleCmd(id) {
+    commands = commands.map(c => c.id === id ? { ...c, active: !c.active } : c);
+    saveAndRender();
+  }
+  function deleteCmd(id) {
+    commands = commands.filter(c => c.id !== id);
+    saveAndRender();
+  }
+  function saveAndRender() {
+    localStorage.setItem('myAiCommands', JSON.stringify(commands));
+    renderCommands();
+  }
+  function renderCommands() {
+    const list = document.getElementById('commandsList');
+    const filtered = commands.filter(c => c.app === currentApp);
+    if (filtered.length === 0) {
+      list.innerHTML = `<div style="text-align:center; color:var(--muted); padding:20px; font-size:14px;">لا توجد أوامر مضافة لتطبيق ${currentApp} بعد.</div>`;
+      return;
+    }
+    list.innerHTML = filtered.map(c => `
+      <div class="cmd-card">
+        <div class="cmd-info">
+          <h4>${c.text}</h4>
+          <span>الحالة: ${c.active ? '<b style="color:#38bdf8">مُفعّل</b>' : 'متوقف'}</span>
+        </div>
+        <div class="controls">
+          <label class="switch">
+            <input type="checkbox" ${c.active ? 'checked' : ''} onchange="toggleCmd(${c.id})">
+            <span class="slider"></span>
+          </label>
+          <button class="del-btn" onclick="deleteCmd(${c.id})">حذف</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  renderCommands();
+</script>
+</body>
+</html>
